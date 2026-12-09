@@ -1,0 +1,30 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P015 ブレ球ラボ</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="brandbar"><span>力学学習シリーズ / P015</span><img class="university-logo" src="assets/hokusho-university.png" alt="北翔大学 HOKUSHO UNIVERSITY" width="2172" height="724"></div><h1>ブレ球ラボ</h1><p>回転していないボールは、なぜまっすぐ飛ばないことがある？</p></header>
+<main>
+<aside><h2>気流と力を観察</h2><p>ボールを回さず、左から風を当てます。後ろの渦と横力の矢印を追いましょう。</p>
+<label for="mode">表示モード</label><select id="mode" aria-label="表示モード"><option value="fixed">固定して観察</option><option value="mobile">拡大表示</option></select><p id="modeStatus" class="mode-note" role="status">固定モードでは、ボールは動かず気流だけが変化します。</p>
+<label for="step">再生位置 <output id="time">0.0</output></label><input id="step" type="range" min="0" max="293" value="0" step="1"><div class="ends"><span>最初</span><span>最後</span></div>
+<div class="buttons"><button id="play">再生</button><button id="reset">最初に戻す</button></div>
+<div class="readout" aria-live="off"><span>横力係数 C<sub>y</sub></span><strong id="side">—</strong><p id="direction">下向きを正とします</p><span>抗力係数 C<sub>d</sub></span><strong id="drag">—</strong></div>
+<label class="check"><input type="checkbox" id="lines" checked>流線を表示</label>
+<label class="check"><input type="checkbox" id="wake" checked>渦を色で表示</label>
+<label class="check"><input type="checkbox" id="components" checked>力の成分を表示</label>
+<p class="hint">流線は、その瞬間の速度場を描いた線です。空気の粒そのものの軌跡ではありません。</p></aside>
+<section class="experiment"><div class="toolbar"><span>① <span id="flowTitle">固定した無回転球のまわりの気流</span>（上から見た2次元モデル）</span><b class="badge">流入：左 → 右</b></div><canvas id="scene" width="960" height="436" role="img" aria-label="無回転球、流線、渦、抗力と横力の矢印"></canvas>
+<div id="closeView" hidden><canvas id="sceneZoom" width="960" height="512" role="img" aria-label="ボールと周囲の流れを同じ倍率で拡大した図。灰色の点線は開始時のボールの中心の高さ"></canvas></div>
+<div id="zoomControls" hidden><div class="zoom-strip"><label class="check"><input type="checkbox" id="zoom" checked>球のまわりを拡大（約2.7倍）</label><div>横ずれ <output id="offsetD">0.000 D</output></div></div><p class="addnote">点線は開始時の球の中心の高さ。球と流れを同じ倍率で拡大しており、計算上の変位や力は変えていません。D は球の直径です。</p></div>
+<div class="legend"><span class="flow-legend">薄青：流線</span><span class="vort-left">青／赤：逆向きの渦</span><span class="orange">橙：横力</span><span class="drag-legend">灰：抗力</span><span class="force-legend">紫：合力</span></div><p class="addnote">球の後ろで渦が左右交互に発達すると、横力の向きが切り替わります。横力は流れと<strong>同じ計算</strong>から求めています。</p></section>
+<section class="trajectory-panel"><div class="toolbar"><h2>② <span id="trailTitle">同じ横力で、飛ぶボールはどうブレる？</span></h2><label class="check"><input id="baseline" type="checkbox" checked>横力なしの軌道を表示</label></div>
+<canvas id="trajectory" width="960" height="286" role="img" aria-label="横力によって動く無回転ボールと直進軌道の比較"></canvas>
+<div class="legend"><span class="trajectory-baseline">灰の点線：横力なし</span><span class="orange">橙の線：横力あり</span><span>横ずれは拡大表示</span></div><p id="trailNote" class="trajectory-note">①と同じ時刻を表示。流れの計算では球を固定し、ここでは得られた横力を使って横向きの加速度 → 速度 → 変位を順に求めます。</p>
+</section>
+<section class="explanation"><h2>③ 横力の向きはいつ変わる？</h2><canvas id="graph" width="960" height="240" role="img" aria-label="非定常な横力係数の時間変化"></canvas>
+<p><strong>考えてみよう：</strong>矢印が反対を向いた瞬間、ボールの進む向きも変わる？</p>
+<details><summary>答えと、このモデルの前提</summary>
+<p>力が直接変えるのは加速度です。横力が反転しても、すでに生じている横速度が残るので、進む向きはすぐには反転しません。</p>
+<p>気流は固定・非回転の<strong>2次元円柱</strong>について、格子ボルツマン法（D2Q9、Re ≈ 112）で計算した一例です。流線は各時刻の速度場、渦の色は面外渦度の符号と強さを表します。力は円柱表面での流体との運動量交換を合計したものです。C<sub>d</sub>・C<sub>y</sub>は単位奥行き当たりの無次元係数で、実際のサッカーボールにかかるニュートン値ではありません。</p>
+<p>固定モードの飛行図は、この同じ横力係数を仮の無次元質量4の物体に与えた片方向の計算です。前進速度は一定、初期横速度ゼロ。固定モードではボールの動きによる流れの変化を扱いません。両モードとも重力・前進の減速・継ぎ目・実球の3次元乱流は扱いません。サッカーのブレ球の原理を考えるための教材で、実球の軌道予測ではありません。</p>
+<p><strong>拡大表示モード：</strong>円柱は回転せず、流れに垂直な方向だけ自由に動きます。位置と速度によって流体に課す円柱領域とその速度を毎ステップ更新し、流体へ与えた運動量の反作用で円柱を動かします（埋め込み領域への体積力、無次元質量12）。表示は事前計算の再生です。固定モードと円柱境界の扱いが異なるため、数値の厳密な差分比較には向きません。</p><p><a href="https://www.jstage.jst.go.jp/article/jjpehss/55/2/55_09053/_article/-char/ja">参考：Hong・Asai（2010） サッカーのナックルボールにおける非定常流体力</a></p>
+</details><output id="qa" hidden></output></section></main>
+<footer>P015 Knuckleball Lab / 2次元モデル試作版</footer>
+<script src="wake-data.js"></script><script src="app.js"></script></body></html>

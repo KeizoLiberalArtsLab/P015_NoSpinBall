@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P015 | ブレ球の力学</title>
+<style>
+:root{color-scheme:dark;--bg:#0b151c;--sheet:#12242c;--line:#31505b;--ink:#f0f6f3;--muted:#b4c8ce;--hot:#ffcb70;--spin:#6ee6d2;--none:#c8d4de}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}main{width:min(1120px,100%);margin:auto;padding:clamp(16px,4vw,40px)}header{padding:14px 0 22px}.kicker{font-size:.84rem;letter-spacing:.14em;color:var(--spin);font-weight:750}h1{font-size:clamp(2.1rem,6vw,4rem);margin:4px 0;line-height:1.15}h2{margin:0;font-size:1.18rem}p{margin:.4em 0 1em}.lead,.muted,summary{color:var(--muted)}.panel{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.5vw,24px);margin:0 0 16px}.controls,.readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.readouts{gap:10px}.readout{border:1px solid var(--line);padding:9px 12px;border-radius:9px}.stat{font-variant-numeric:tabular-nums;font-weight:760;font-size:1.28rem}.minor{font-size:.875rem;color:var(--muted)}label{display:block;font-weight:650}input[type=range]{display:block;width:100%;accent-color:var(--hot);min-height:32px}input[type=number]{background:#0d1a22;color:var(--ink);border:1px solid var(--line);padding:6px;border-radius:6px;width:6rem;font:inherit}button{font:inherit;font-weight:700;color:var(--ink);background:#19343f;border:1px solid #4b6d79;border-radius:8px;padding:8px 13px;cursor:pointer;min-height:44px}button.primary{background:var(--hot);color:#1d1f26;border-color:var(--hot)}button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--spin);outline-offset:3px}.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:13px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);margin:8px 0}.legend b{font-weight:730}.hot{color:var(--hot)}.spin{color:var(--spin)}.none{color:var(--none)}svg.chart{display:block;width:100%;height:auto;overflow:visible;font-family:system-ui,sans-serif}svg text{fill:var(--muted);font-size:13px}.axis{stroke:#65818b;stroke-width:1}.grid{stroke:#36515b;stroke-width:1;stroke-dasharray:3 5}.focusLine{stroke:#ebf9f6;stroke-dasharray:3 5}.curve{fill:none;stroke-width:3;vector-effect:non-scaling-stroke}.curveHot{stroke:var(--hot)}.curveSpin{stroke:var(--spin);stroke-dasharray:7 4}.curveNone{stroke:var(--none);stroke-width:2;stroke-dasharray:2 5}a{color:var(--spin)}.field{fill:#173a35;stroke:#416156}.note{border-left:3px solid var(--hot);padding-left:12px}.question{font-weight:750;color:var(--hot);margin-top:8px}output{font-variant-numeric:tabular-nums}@media(max-width:640px){.controls,.readouts{grid-template-columns:1fr;gap:9px}.readouts{gap:6px}.readout{display:flex;justify-content:space-between;align-items:center}svg text{font-size:17px}.panel{margin-bottom:12px}}
+</style>
+<main>
+<header><div class="kicker">P015 · SPORTS BIOMECHANICS LAB · v0.1</div><h1>ブレ球の力学</h1><p class="lead">ほとんど回転していないサッカーボールは、なぜ横に揺れるのか？</p></header>
+<section class="panel" aria-labelledby="lab">
+<h2 id="lab">同じ蹴り出し、違う横力</h2>
+<p>横力なし・マグヌス力・ブレ球を、同じ条件で上から見比べます。</p>
+<div class="controls">
+<label>横力の大きさ <output id="ampRead"></output><input id="amp" type="range" min="0" max="3" step=".1" value="1.6" aria-label="横力の大きさ"> <span class="minor">ブレ球：設定上限／マグヌス：一定値</span></label>
+<label>飛行距離 <output id="distanceRead"></output><input id="distance" type="range" min="15" max="35" step="1" value="25" aria-label="飛行距離"> <span class="minor">前進速度を25 m/sに固定</span></label>
+<div><label for="pattern">ブレ球の力のパターン</label><input id="pattern" type="number" min="1" max="99999" value="15"><button id="shuffle" type="button" title="次のパターンを生成">変更</button><div class="minor">同じ番号なら同じ計算</div></div>
+</div>
+<div class="buttons"><button id="play" class="primary" type="button">再生</button><button id="reset" type="button">最初に戻す</button><button id="download" type="button">CSV保存</button></div>
+<label for="timeline">経過時間 <output id="timeRead"></output></label><input id="timeline" type="range" min="0" max="250" step="1" value="0">
+</section>
+<section class="panel" aria-labelledby="flight"><h2 id="flight">ボールの軌道（上から見た図）</h2>
+<div class="legend"><b class="hot">● ブレ球</b><b class="spin">– – マグヌス力</b><b class="none">··· 横力なし</b></div>
+<svg id="track" class="chart" viewBox="0 0 650 270" role="img" aria-label="前進距離に対する横方向のずれの比較"></svg>
+<p class="minor">横ずれを見やすくするため、前進方向と横方向の縮尺は異なります。金色の矢印はその瞬間の横力です。</p>
+<div class="readouts">
+<div class="readout"><span class="minor">ブレ球の横力</span><div class="stat hot" id="currentForce"></div></div>
+<div class="readout"><span class="minor">ブレ球の横ずれ</span><div class="stat" id="currentY"></div></div>
+<div class="readout"><span class="minor">終点の横ずれ（ブレ球）</span><div class="stat" id="endY"></div></div>
+</div></section>
+<section class="panel" aria-labelledby="force"><h2 id="force">横力の時間変化</h2><svg id="forces" class="chart" viewBox="0 0 650 235" role="img" aria-label="経過時間に対する横力とその符号"></svg><p class="question">考えてみよう：力が右向きに変わった瞬間、ボールの進む向きもすぐに変わる？</p><details><summary>答えを見る</summary><p>すぐには変わりません。力が変えるのは横向きの<strong>加速度</strong>です。それまでの横速度が残るため、右向きの力が働いても、しばらく左に進み続けることがあります。</p></details></section>
+<section class="panel"><h2>なぜブレる？</h2><p>低回転では、ボールの後ろの流れや渦が時間とともに変わり、ボールの左右に働く力が釣り合わなくなることがあります。ここでは、その<strong>横力が時間とともに変動する</strong>ことに注目します。回転によるマグヌス力とは区別します。</p><p class="note"><strong>これは教育用モデルで、実測やCFDではありません。</strong> ブレ球の横力には滑らかに変動する説明用の波形を使い、マグヌス力は一定の横力で近似。質量は0.43 kg、前進速度は一定、初期横速度は0。重力・抗力・上下動・パネル形状はここでは計算しません。</p><p>参考：<a href="https://www.jstage.jst.go.jp/article/jjpehss/55/2/55_09053/_article/-char/ja">Hong・Asai：サッカーのナックルボールにおける非定常流体力</a> ／ <a href="https://pubmed.ncbi.nlm.nih.gov/24875291/">Hong &amp; Asai：サッカーボールのパネル形状と飛行特性</a>。</p></section>
+</main>
+<script>
+"use strict";
+const MASS=.43, SPEED=25, N=250, $=id=>document.getElementById(id);
+function random(seed) {return () => ((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296}
+function simulate(amp,distance,seed) {
+ const rng=random(seed), phases=Array.from({length:3},()=>2*Math.PI*rng()), freq=[1.8+1.2*rng(),3+2*rng(),.6+.55*rng()], dt=distance/SPEED/N, tmax=dt*N;
+ const force=t=>amp*(.57*Math.sin(2*Math.PI*freq[0]*t+phases[0])+.28*Math.sin(2*Math.PI*freq[1]*t+phases[1])+.15*Math.sin(2*Math.PI*freq[2]*t+phases[2]));
+ const rows=[]; let y=0,v=0;
+ for(let i=0;i<=N;i++) {
+  const t=i*dt;
+  if(i>0){const a=force(t-dt/2)/MASS; y+=v*dt+.5*a*dt*dt;v+=a*dt}
+  rows.push({t,x:t*SPEED,y,vy:v,f:force(t),mag:.5*amp/MASS*t*t});
+ }
+ return {amp,distance,tmax,seed,rows};
+}
+const colors={hot:'#ffcb70',spin:'#6ee6d2',none:'#c8d4de'};
+const axis=(x,y,x2,y2,style='axis')=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" class="'+style+'"/>';
+const txt=(x,y,s,align='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'">'+s+'</text>';
+const mark=(x,y,c,r=5)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="#102127" stroke-width="1.5"/>';
+const path=(rows,X,Y,xx,yy,css)=>'<path class="curve '+css+'" d="'+rows.map((r,i)=>(i?'L':'M')+X(xx(r)).toFixed(2)+','+Y(yy(r)).toFixed(2)).join(' ')+'"/>';
+const signed=(x,n=2)=>Math.abs(x)<.5*10**(-n)?(0).toFixed(n):(x>0?'+':'−')+Math.abs(x).toFixed(n);
+let model,frame=0,running=false,last=0,phase=0,handle=0;
+function draw(){
+ const {amp,distance,tmax,rows}=model, row=rows[frame], X=x=>59+(x/distance)*565, tx=t=>59+(t/tmax)*565;
+ const bound=Math.max(.25,...rows.map(r=>Math.max(Math.abs(r.y),r.mag)));const q=Math.max(.25,Math.ceil(bound*4)/4),Y=y=>117-y/q*84,F=f=>102-f/(Math.max(1,amp))*69;
+ let common='<rect class="field" x="59" y="32" width="565" height="170" rx="9"/>';
+ for(let j=0;j<=5;j++){const x=distance*j/5;common+=axis(X(x),33,X(x),202,'grid')+txt(X(x),222,Number(x.toFixed(1)));}
+ for(const k of [-1,-.5,0,.5,1]){const y=k*q;common+=axis(59,Y(y),624,Y(y),k===0?'axis':'grid')+txt(51,Y(y)+4,signed(y),'end');}
+ common+=txt(340,250,'前進距離 (m)')+txt(59,22,'横ずれ (m)','start');
+ common+=path(rows,X,Y,r=>r.x,()=>0,'curveNone')+path(rows,X,Y,r=>r.x,r=>r.mag,'curveSpin')+path(rows,X,Y,r=>r.x,r=>r.y,'curveHot');
+ common+=axis(X(row.x),33,X(row.x),202,'focusLine')+mark(X(row.x),Y(0),colors.none,4)+mark(X(row.x),Y(row.mag),colors.spin,5)+mark(X(row.x),Y(row.y),colors.hot,7);
+ if(Math.abs(row.f)>.04){
+  const a=Y(row.y), b=Math.max(39,Math.min(195,a-row.f/Math.max(amp,1)*33));
+  common+='<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="#ffcb70"/></marker></defs><line x1="'+X(row.x)+'" x2="'+X(row.x)+'" y1="'+a+'" y2="'+b+'" stroke="#ffcb70" stroke-width="2.5" marker-end="url(#arrow)"/>';
+ }
+ $('track').innerHTML=common;
+ let fix='<rect x="59" y="32" width="565" height="140" rx="8" fill="#0e1f27" stroke="#36515b"/>';
+ for(let j=0;j<=5;j++){let t=tmax*j/5;fix+=axis(tx(t),33,tx(t),172,'grid')+txt(tx(t),193,t.toFixed(2))}
+ for(let j of [-1,-.5,0,.5,1]){const f=j*Math.max(1,amp);fix+=axis(59,F(f),624,F(f),j===0?'axis':'grid')+txt(51,F(f)+4,signed(f,1),'end')}
+ fix+=txt(340,220,'経過時間 (s)')+txt(59,22,'横力 (N)','start')+path(rows,tx,F,r=>r.t,()=>0,'curveNone')+path(rows,tx,F,r=>r.t,()=>amp,'curveSpin')+path(rows,tx,F,r=>r.t,r=>r.f,'curveHot')+axis(tx(row.t),33,tx(row.t),172,'focusLine')+mark(tx(row.t),F(row.f),colors.hot);
+ $('forces').innerHTML=fix;
+ $('timeline').value=frame;$('timeRead').value=row.t.toFixed(2)+' / '+tmax.toFixed(2)+' s';
+ $('currentForce').textContent=signed(row.f,2)+' N';$('currentY').textContent=signed(row.y,2)+' m';$('endY').textContent=signed(rows[N].y,2)+' m';
+}
+function stop(){running=false;cancelAnimationFrame(handle);$('play').textContent=frame===N?'もう一度再生':'再生'}
+function restart(){stop();frame=0;phase=0;draw();$('play').textContent='再生'}
+function rebuild(){
+ const amp=Number($('amp').value),dist=Number($('distance').value),seed=Math.max(1,Math.min(99999,Math.round(Number($('pattern').value)||1)));
+ $('ampRead').value=amp.toFixed(1)+' N';$('distanceRead').value=dist+' m';model=simulate(amp,dist,seed);
+ restart();
+}
+function tick(t){if(!running)return;if(!last)last=t;phase+=(t-last)*.00056/model.tmax;last=t;frame=Math.min(N,Math.floor(N*phase));draw();if(frame===N){stop();return}handle=requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(running){stop();return}if(frame===N)restart();running=true;last=0;phase=frame/N;$('play').textContent='一時停止';handle=requestAnimationFrame(tick)};
+$('reset').onclick=restart;
+$('timeline').oninput=()=>{frame=Number($('timeline').value);stop();draw()};
+$('amp').oninput=$('distance').oninput=rebuild;
+$('pattern').onchange=()=>{let v=Math.max(1,Math.min(99999,Math.round(Number($('pattern').value)||1)));$('pattern').value=v;rebuild()};
+$('shuffle').onclick=()=>{$('pattern').value=(model.seed%99999)+1;rebuild()};
+$('download').onclick=()=>{
+ const header='pattern,time_s,forward_m,knuckle_side_force_N,knuckle_lateral_m,knuckle_lateral_velocity_m_s,magnus_side_force_N,magnus_lateral_m,no_side_force_N,no_force_lateral_m';
+ const data=[header,...model.rows.map(r=>[model.seed,r.t,r.x,r.f,r.y,r.vy,model.amp,r.mag,0,0].map((v,i)=>i===0?v:v.toFixed(6)).join(','))].join('\n');
+ const url=URL.createObjectURL(new Blob([data+'\n'],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='P015-knuckleball-'+model.seed+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+rebuild();
+</script>
+</html>
