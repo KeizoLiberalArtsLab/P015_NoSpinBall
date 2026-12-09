@@ -1,8 +1,8 @@
 # P015 ブレ球ラボ | No-Spin Ball Lab
 
-[**ブラウザで開く（配布用URL）**](https://p015-knuckleball-lab.earlyjewel8.chatgpt.site)
+[**ブラウザで開く（配布用URL）**](https://keizoliberalartslab.github.io/P015_NoSpinBall/)
 
-力学学習シリーズ P015。サッカーで「ブレ球」と呼ばれる、無回転に近いボールの飛び方を題材に、**気流 → 横力 → ボールの横ずれ**の関係を学ぶアプリです。配布用ページはGitHubへのログインなしで使えます。
+力学学習シリーズ P015。サッカーで「ブレ球」と呼ばれる、無回転に近いボールの飛び方を題材に、**気流 → 横力 → ボールの横ずれ**の関係を学ぶアプリです。配布用ページは、ChatGPT・GitHubのどちらにもログインせずに使えます。
 
 ## 使い方
 
@@ -22,7 +22,7 @@
 
 ## 開発メモ
 
-`dist/` がブラウザ用、`simulation/` がデータの作成用コードです。再計算する場合は、リポジトリのルートで実行します。
+`dist/` がブラウザ用、`simulation/` がデータの作成用コードです。`main` の `dist/` に変更が入ると GitHub Actions が GitHub Pages に自動配布します。データを再計算する場合は、リポジトリのルートで実行します。
 
 ```sh
 g++ -O3 -std=c++17 simulation/wake.cpp -o /tmp/p015-wake
